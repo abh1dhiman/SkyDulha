@@ -1,0 +1,30 @@
+import { createClient } from '@supabase/supabase-js'
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || ''
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
+
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)
+
+const demoAdminEmail = import.meta.env.VITE_DEMO_ADMIN_EMAIL || ''
+const demoAdminPassword = import.meta.env.VITE_DEMO_ADMIN_PASSWORD || ''
+
+export const isDemoAdminEnabled = Boolean(
+  import.meta.env.DEV
+  && import.meta.env.VITE_ENABLE_DEMO_ADMIN === 'true'
+  && demoAdminEmail
+  && demoAdminPassword,
+)
+
+export const demoAdminCredentials = isDemoAdminEnabled
+  ? { email: demoAdminEmail, password: demoAdminPassword }
+  : null
+
+export const supabaseClient = isSupabaseConfigured
+  ? createClient(supabaseUrl, supabaseAnonKey, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+      },
+    })
+  : null
+
