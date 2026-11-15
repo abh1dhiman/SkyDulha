@@ -16,6 +16,7 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 
 body {
@@ -52,11 +53,37 @@ textarea {
 img {
   display: block;
   max-width: 100%;
+  height: auto;
 }
 
 :focus-visible {
   outline: 2px solid rgba(23, 23, 23, 0.85);
   outline-offset: 2px;
+}
+
+.essentials-card-reveal {
+  animation: essentials-card-reveal 220ms ease-out both;
+}
+
+@keyframes essentials-card-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    font-size: 15px;
+  }
+
+  body {
+    line-height: 1.45;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -65,5 +92,9 @@ img {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .essentials-card-reveal {
+    animation: none;
   }
 }

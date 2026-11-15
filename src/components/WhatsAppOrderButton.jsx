@@ -11,6 +11,7 @@ export default function WhatsAppOrderButton({
   priceCents,
   className = '',
   disabled = false,
+  compact = false,
 }) {
   const [status, setStatus] = useState('')
   const statusId = useId()
@@ -57,7 +58,7 @@ export default function WhatsAppOrderButton({
         className={`inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 py-2.5 text-center text-xs font-semibold tracking-wide text-[#073b1e] shadow-[0_8px_20px_rgba(37,211,102,0.2)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#20bd5a] hover:shadow-[0_10px_24px_rgba(37,211,102,0.28)] active:translate-y-0 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#128C7E] disabled:cursor-not-allowed disabled:opacity-40 ${className}`}
       >
         <WhatsAppIcon className="h-4 w-4 shrink-0" />
-        <span>Order on WhatsApp</span>
+        <span>{compact ? 'Order' : 'Order on WhatsApp'}</span>
       </button>
       {status ? (
         <p id={statusId} role="status" aria-live="polite" className="mt-2 text-xs leading-5 text-charcoal/70">
