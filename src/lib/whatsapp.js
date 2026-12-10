@@ -15,9 +15,9 @@ export function getProductPrice(product, selectedVariant = '') {
     ?? product.priceCents
 }
 
-export function buildWhatsAppMessage({ product, quantity, selectedVariant, productUrl, priceCents }) {
+export function buildWhatsAppMessage({ product, quantity, selectedVariant, productUrl: _productUrl, priceCents }) {
   const productPrice = priceCents ?? getProductPrice(product, selectedVariant)
-  const originalPrice = product.priceCents
+  const originalPrice = product.originalPriceCents ?? product.priceCents
   const variant = selectedVariant || product.variant || product.strap || product.accent || 'Not specified'
   const brand = product.brand || storeSettings.title
   const lines = [
@@ -43,7 +43,7 @@ export function buildWhatsAppMessage({ product, quantity, selectedVariant, produ
     '📝 Product Description:',
     product.description || 'Not provided',
     '',
-    `🔗 Product Link: ${productUrl}`,
+    `🔗 Product Link:`,
   )
 
   if (product.images?.[0]) lines.push(`🖼️ Product Image: ${product.images[0]}`)

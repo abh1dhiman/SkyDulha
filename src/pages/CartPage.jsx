@@ -11,7 +11,7 @@ export default function CartPage() {
       <div className="rounded-[30px] border border-dashed border-charcoal/15 bg-white p-10 text-center">
         <ShoppingBag className="mx-auto h-8 w-8 text-charcoal/40" />
         <h1 className="mt-5 font-serif text-4xl text-charcoal">Your bag is empty</h1>
-        <p className="mt-3 text-charcoal/60">Curate a watch wardrobe that fits your pace.</p>
+        <p className="mt-3 text-charcoal/60">Complete your wedding look with carefully selected pieces.</p>
         <Link to="/shop" className="mt-6 inline-flex rounded-full bg-charcoal px-6 py-3 text-xs uppercase tracking-[0.18em] text-white">
           Browse collection
         </Link>

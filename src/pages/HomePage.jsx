@@ -1,199 +1,85 @@
-import { ArrowRight, ChevronLeft, ChevronRight, ShieldCheck, Sparkles, Truck } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { ArrowRight, ChevronDown, ShieldCheck, Sparkles, Truck } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useState } from 'react'
 import ProductCard from '../components/ProductCard'
-import { storeSettings } from '../data/catalog'
-import { watchCategories } from '../data/categories'
 import { useStore } from '../context/StoreContext'
-import { formatCurrency } from '../lib/formatters'
 
-const collectionHighlights = [
-  { title: 'Classic', subtitle: 'Timeless silhouettes', image: 'https://images.unsplash.com/photo-1547996160-81dfa63595aa?auto=format&fit=crop&w=800&q=80' },
-  { title: 'Luxury', subtitle: 'Quiet statement', image: 'https://images.unsplash.com/photo-1523170335258-f5ed11844a49?auto=format&fit=crop&w=800&q=80' },
-  { title: 'Sports & Rugged', subtitle: 'Built for motion', image: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=800&q=80' },
-]
-
-const features = [
-  { icon: Truck, title: 'Complimentary express delivery', description: 'On all orders above INR 2,499 with insured transit.' },
-  { icon: ShieldCheck, title: 'Secure checkout', description: 'Protected payment flow and clear order status updates.' },
-  { icon: Sparkles, title: 'Collector care', description: 'Expert support with 30-day returns and watch servicing guidance.' },
-]
+const heroImage = 'images/DulhaHome.png'
 
 export default function HomePage() {
-  const { catalog } = useStore()
-  const featuredProducts = useMemo(() => catalog.filter((product) => product.published).slice(0, 5), [catalog])
-  const [activeFeaturedIndex, setActiveFeaturedIndex] = useState(0)
-  const [essentialsExpanded, setEssentialsExpanded] = useState(true)
-  const activeFeatured = featuredProducts[activeFeaturedIndex] || featuredProducts[0]
-
-  useEffect(() => {
-    if (featuredProducts.length < 2) return undefined
-    const carouselTimer = window.setInterval(() => setActiveFeaturedIndex((current) => (current + 1) % featuredProducts.length), 5000)
-    return () => window.clearInterval(carouselTimer)
-  }, [featuredProducts.length])
-
-  useEffect(() => {
-    if (activeFeaturedIndex >= featuredProducts.length) setActiveFeaturedIndex(0)
-  }, [activeFeaturedIndex, featuredProducts.length])
+  const { catalog, categories, catalogLoading, catalogError, refreshCatalog } = useStore()
+  const [showAllCategories, setShowAllCategories] = useState(false)
+  const activeCategories = categories.filter((category) => category.published).sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title))
+  const published = catalog.filter((product) => product.published)
+  const featured = published.filter((product) => product.featured).slice(0, 4)
+  const featuredProducts = featured.length ? featured : published.slice(0, 4)
+  const newArrivals = [...published].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 4)
 
   return (
-    <div className="space-y-8 pb-6 sm:space-y-12 lg:space-y-16">
-      <section className="rounded-[20px] border border-charcoal/10 bg-[#f9f7f3] p-3 shadow-luxe sm:rounded-[28px] sm:p-5 lg:p-10">
-        <div className="mb-3 rounded-full border border-charcoal/10 bg-white px-3 py-2 text-center text-[8px] uppercase tracking-[0.22em] text-charcoal/70 sm:mb-4 sm:px-4 sm:text-[9px] lg:text-[10px]">
-          {storeSettings.announcement}
-        </div>
-
-        <div className="mb-4 flex flex-wrap gap-2 sm:mb-6 lg:mb-8">
-          {watchCategories.map((category) => (
-            <Link
-              key={category}
-              to={`/shop?category=${encodeURIComponent(category)}`}
-              className="rounded-full border border-charcoal/10 bg-white px-2.5 py-1.5 text-[8px] uppercase tracking-[0.16em] text-charcoal/70 transition hover:border-charcoal/20 hover:text-charcoal sm:px-3 sm:text-[9px] lg:text-[10px]"
-            >
-              {category}
+    <div className="space-y-12 pb-8 sm:space-y-16">
+      <section className="overflow-hidden rounded-[28px] border border-[#7a1f2d]/10 bg-[#f3eee5] shadow-luxe">
+        <div className="grid lg:grid-cols-[0.95fr_1.05fr]">
+          <div className="flex flex-col justify-center px-6 py-12 sm:px-10 lg:px-14 lg:py-16">
+            <p className="text-[10px] uppercase tracking-[0.28em] text-[#7a1f2d]">  Sky Dulha Collection</p>
+            <h1 className="mt-5 max-w-xl font-serif text-5xl leading-[1.05] text-charcoal sm:text-6xl">Customize Your<br />STYLE</h1>
+            <p className="mt-6 max-w-lg text-sm leading-7 text-charcoal/70 sm:text-base">Discover an exclusive collection of premium outfits and all essentials.</p>
+            <Link to="/shop" className="mt-8 inline-flex w-fit items-center gap-3 rounded-full bg-[#7a1f2d] px-6 py-3 text-[11px] uppercase tracking-[0.18em] text-white">
+              Explore Collection <ArrowRight className="h-4 w-4" />
             </Link>
-          ))}
-        </div>
-
-        <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-6">
-          <div>
-            <p className="text-[8px] uppercase tracking-[0.24em] text-charcoal/60 sm:text-[9px] lg:text-[10px]">New collection 2026</p>
-            <h1 className="mt-3 max-w-xl font-serif text-[clamp(1.8rem,7vw,3.2rem)] leading-[0.96] text-charcoal lg:text-[clamp(3rem,4vw,5rem)]">
-              Crafted to mark the quiet moments.
-            </h1>
-            <p className="mt-3 max-w-lg text-[0.82rem] leading-6 text-charcoal/70 sm:mt-4 sm:text-sm lg:mt-6 lg:text-base lg:leading-7">
-              Discover precise, sculpted timepieces that balance technical depth with warm, modern refinement.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2.5 sm:mt-5 sm:gap-3">
-              <Link to="/shop" className="inline-flex items-center gap-2 rounded-full bg-charcoal px-4 py-2.5 text-[9px] uppercase tracking-[0.18em] text-white transition hover:opacity-95 sm:px-5 sm:py-3 lg:text-[10px]">
-                Shop collection
-                <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              </Link>
-              <Link to="/shop?category=Chronograph" className="inline-flex items-center rounded-full border border-charcoal/10 bg-white px-4 py-2.5 text-[9px] uppercase tracking-[0.18em] text-charcoal transition hover:border-charcoal/20 sm:px-5 sm:py-3 lg:text-[10px]">
-                Explore icons
-              </Link>
-            </div>
-            
           </div>
-
-          {activeFeatured ? (
-            <div className="relative" aria-roledescription="carousel" aria-label="Featured watches">
-              <div className="absolute left-3 top-3 z-10 rounded-full border border-white/40 bg-white/80 px-2.5 py-1 text-[8px] uppercase tracking-[0.24em] text-charcoal backdrop-blur-sm sm:left-4 sm:top-4 sm:text-[9px] lg:text-[10px]">
-                Featured
-              </div>
-              <img src={activeFeatured.images[0]} alt={activeFeatured.title} className="h-[260px] w-full rounded-[20px] object-cover shadow-luxe sm:h-[330px] lg:h-[560px] lg:rounded-[30px]" />
-              <div className="absolute inset-x-3 bottom-3 rounded-[16px] border border-charcoal/10 bg-white/90 p-3 shadow-luxe backdrop-blur-sm sm:inset-x-4 sm:bottom-4 sm:p-4 lg:rounded-[24px]">
-                <div className="flex items-end justify-between gap-3">
-                  <Link to={`/product/${activeFeatured.slug}`} className="min-w-0">
-                    <p className="text-[8px] uppercase tracking-[0.18em] text-charcoal/60 sm:text-[9px] lg:text-[10px]">{activeFeatured.category}</p>
-                    <p className="mt-2 truncate font-serif text-lg text-charcoal sm:text-xl lg:text-3xl">{activeFeatured.title}</p>
-                    <p className="mt-2 text-xs text-charcoal/70 sm:text-sm">From {formatCurrency(activeFeatured.priceCents)}</p>
-                  </Link>
-                  {featuredProducts.length > 1 ? (
-                    <div className="flex shrink-0 items-center gap-2">
-                      <button type="button" onClick={() => setActiveFeaturedIndex((current) => (current - 1 + featuredProducts.length) % featuredProducts.length)} aria-label="Previous featured watch" className="rounded-full border border-charcoal/15 bg-white p-2 text-charcoal">
-                        <ChevronLeft className="h-4 w-4" />
-                      </button>
-                      <button type="button" onClick={() => setActiveFeaturedIndex((current) => (current + 1) % featuredProducts.length)} aria-label="Next featured watch" className="rounded-full border border-charcoal/15 bg-white p-2 text-charcoal">
-                        <ChevronRight className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-              {featuredProducts.length > 1 ? (
-                <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-2">
-                  {featuredProducts.map((product, index) => (
-                    <button
-                      key={product.id}
-                      type="button"
-                      onClick={() => setActiveFeaturedIndex(index)}
-                      aria-label={`Show ${product.title}`}
-                      aria-current={index === activeFeaturedIndex}
-                      className={`h-2 rounded-full transition ${index === activeFeaturedIndex ? 'w-6 bg-charcoal' : 'w-2 bg-white/80'}`}
-                    />
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
+          <img
+  src={heroImage}
+  alt="Premium groom in elegant wedding fashion"
+  className="h-[380px] w-full bg-neutral-100 object-cover p-4 lg:h-[620px] lg:p-8"
+  fetchPriority="high"
+/>
         </div>
       </section>
 
       <section>
-        <div className="mb-4 flex items-end justify-between gap-3 sm:mb-6">
-          <div>
-            <p className="text-[8px] uppercase tracking-[0.24em] text-charcoal/60 sm:text-[9px] lg:text-[10px]">Curated collections</p>
-            <h2 className="mt-2 font-serif text-[clamp(1.5rem,5vw,2.5rem)] text-charcoal">A modern atelier for daily rituals</h2>
-          </div>
-          <Link to="/shop" className="text-[8px] uppercase tracking-[0.18em] text-charcoal/70 sm:text-[10px]">View all</Link>
+        <div className="mb-7 flex items-end justify-between gap-4">
+          <div><p className="text-[10px] uppercase tracking-[0.24em] text-[#7a1f2d]">Curated for the groom</p><h2 className="mt-2 font-serif text-4xl text-charcoal">Shop by Category</h2></div>
+          <Link to="/shop" className="text-[10px] uppercase tracking-[0.18em] text-charcoal/70">View All Categories</Link>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {collectionHighlights.map((collection) => (
-            <Link key={collection.title} to={`/shop?category=${encodeURIComponent(collection.title)}`} className="group overflow-hidden rounded-[18px] border border-charcoal/10 bg-white shadow-luxe sm:rounded-[24px]">
-              <img src={collection.image} alt={collection.title} loading="lazy" className="h-40 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-56 lg:h-72" />
-              <div className="space-y-1.5 p-3 sm:p-4 lg:p-5">
-                <p className="text-[8px] uppercase tracking-[0.2em] text-charcoal/60 sm:text-[9px] lg:text-[10px]">{collection.subtitle}</p>
-                <h3 className="font-serif text-xl text-charcoal sm:text-2xl lg:text-3xl">{collection.title}</h3>
-              </div>
+        {catalogError ? <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950"><p className="font-medium">We couldn’t connect to the catalog.</p><p className="mt-1">Check the Supabase project URL and DNS/network connection. {catalogError}</p><button type="button" onClick={refreshCatalog} className="mt-3 min-h-10 rounded-full border border-amber-900/20 bg-white px-4 text-xs uppercase tracking-[0.12em]">Retry</button></div> : null}
+        {!catalogError && catalogLoading && !activeCategories.length ? <div className="rounded-2xl border border-dashed border-charcoal/15 bg-white p-8 text-center text-sm text-charcoal/65">Loading categories…</div> : null}
+        {!catalogError && !catalogLoading && activeCategories.length ? <>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-6">
+          {activeCategories.map((category, index) => (
+            <Link key={category.id} to={`/category/${category.slug}`} className={`group overflow-hidden rounded-[20px] border border-charcoal/10 bg-white ${index >= 6 && !showAllCategories ? 'hidden md:block' : ''}`}>
+              {category.imageUrl ? <img src={category.imageUrl} alt={category.title} loading="lazy" className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-105 sm:aspect-[3/4]" /> : <div className="aspect-[4/5] bg-gradient-to-br from-[#f3eee5] to-[#e4d8c6] sm:aspect-[3/4]" aria-hidden="true" />}
+              <div className="p-2 text-center sm:p-3"><h3 className="line-clamp-2 font-serif text-sm text-charcoal sm:text-lg">{category.title}</h3></div>
             </Link>
           ))}
         </div>
+        {activeCategories.length > 6 ? <button type="button" onClick={() => setShowAllCategories((value) => !value)} className="mx-auto mt-5 flex min-h-11 items-center gap-2 rounded-full border border-charcoal/15 bg-white px-5 text-xs uppercase tracking-[0.16em] md:hidden">{showAllCategories ? 'Show Less' : 'Show More'}<ChevronDown className={`h-4 w-4 transition-transform ${showAllCategories ? 'rotate-180' : ''}`} /></button> : null}
+        </> : null}
+        {!catalogError && !catalogLoading && !activeCategories.length ? <div className="rounded-2xl border border-dashed border-charcoal/15 bg-white p-8 text-center text-sm text-charcoal/65">Categories will appear here when they are available.</div> : null}
       </section>
 
-      <section>
-        <div className="mb-4 flex items-end justify-between gap-3 sm:mb-6">
-          <div>
-            <p className="text-[8px] uppercase tracking-[0.24em] text-charcoal/60 sm:text-[9px] lg:text-[10px]">New arrivals</p>
-            <h2 className="mt-2 font-serif text-[clamp(1.5rem,5vw,2.5rem)] text-charcoal">Selected essentials</h2>
-          </div>
-          <Link to="/shop" className="text-[8px] uppercase tracking-[0.18em] text-charcoal/70 sm:text-[10px]">Shop the edit</Link>
-        </div>
-        <div id="selected-essentials-grid" className="grid grid-cols-2 items-start gap-2.5 sm:gap-4 xl:grid-cols-3">
-          {catalog.slice(0, 6).map((product, index) => (
-            <div key={product.id} className={index >= 2 && !essentialsExpanded ? 'hidden' : 'essentials-card-reveal'}>
-              <ProductCard product={product} compact />
-            </div>
-          ))}
-        </div>
-        {catalog.length > 2 ? (
-          <button
-            type="button"
-            aria-expanded={essentialsExpanded}
-            aria-controls="selected-essentials-grid"
-            onClick={() => setEssentialsExpanded((expanded) => !expanded)}
-            className="mx-auto mt-4 flex min-h-11 items-center justify-center rounded-full border border-charcoal/15 bg-white px-5 py-2 text-xs font-medium text-charcoal transition hover:border-charcoal/35 sm:mt-5"
-          >
-            {essentialsExpanded ? 'Read Less' : 'Read More'}
-          </button>
-        ) : null}
+      {featuredProducts.length ? (
+        <section>
+          <div className="mb-7"><p className="text-[10px] uppercase tracking-[0.24em] text-[#7a1f2d]">The signature edit</p><h2 className="mt-2 font-serif text-4xl text-charcoal">Featured Collection</h2></div>
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">{featuredProducts.map((product) => <ProductCard key={product.id} product={product} />)}</div>
+        </section>
+      ) : null}
+
+      {newArrivals.length ? (
+        <section>
+          <div className="mb-7"><p className="text-[10px] uppercase tracking-[0.24em] text-[#7a1f2d]">Just added</p><h2 className="mt-2 font-serif text-4xl text-charcoal">New Arrivals</h2></div>
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">{newArrivals.map((product) => <ProductCard key={product.id} product={product} />)}</div>
+        </section>
+      ) : null}
+
+      <section className="grid items-center gap-8 rounded-[28px] border border-charcoal/10 bg-white p-7 sm:p-10 lg:grid-cols-[1fr_1fr]">
+        <div><p className="text-[10px] uppercase tracking-[0.24em] text-[#7a1f2d]">Our philosophy</p><h2 className="mt-3 font-serif text-4xl leading-tight text-charcoal sm:text-5xl">Make Every Moment Royal.</h2></div>
+        <p className="max-w-xl text-sm leading-7 text-charcoal/70 sm:text-base">SKY Dulha Collection brings together refined tailoring, rich fabrics and considered details for grooms who want every celebration to feel exceptional.</p>
       </section>
 
-      <section className="rounded-[20px] border border-charcoal/10 bg-white p-4 sm:rounded-[24px] sm:p-5 lg:p-10">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {features.map(({ icon: Icon, title, description }) => (
-            <div key={title} className="rounded-2xl border border-charcoal/10 bg-mist p-4 sm:p-5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-charcoal text-white sm:h-12 sm:w-12">
-                <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-              </div>
-              <h3 className="mt-4 font-serif text-xl text-charcoal sm:text-2xl">{title}</h3>
-              <p className="mt-2 text-sm leading-6 text-charcoal/70">{description}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="overflow-hidden rounded-[20px] border border-charcoal/10 bg-charcoal px-4 py-6 text-white sm:rounded-[28px] sm:px-6 lg:px-10 lg:py-10">
-        <div className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
-          <div>
-            <p className="text-[8px] uppercase tracking-[0.24em] text-white/60 sm:text-[9px] lg:text-[10px]">Personal assistance</p>
-            <h2 className="mt-2 max-w-2xl font-serif text-[clamp(1.5rem,5vw,2.8rem)] leading-tight text-white">Choosing a watch should feel considered, not rushed.</h2>
-            <p className="mt-3 max-w-xl text-xs leading-6 text-white/70 sm:text-sm sm:leading-7">Ask our concierge about stock, proportions, materials, and product details before placing your order. We only confirm availability from the current store inventory.</p>
-          </div>
-          <Link to="/contact" className="inline-flex items-center justify-center rounded-full bg-white px-4 py-2.5 text-[9px] uppercase tracking-[0.18em] text-charcoal transition hover:opacity-95 sm:px-5 lg:text-[10px]">
-            Contact concierge
-          </Link>
-        </div>
+      <section className="grid gap-4 md:grid-cols-3">
+        {[{ icon: Truck, title: 'Wedding-ready delivery', text: 'Carefully packed and dispatched with timely updates.' }, { icon: ShieldCheck, title: 'Secure assistance', text: 'Personal support for sizing, availability and styling.' }, { icon: Sparkles, title: 'Premium curation', text: 'Where tradition meets elegance for every celebration.' }].map(({ icon: Icon, title, text }) => (
+          <div key={title} className="rounded-[22px] border border-charcoal/10 bg-[#f7f5f1] p-6"><Icon className="h-5 w-5 text-[#7a1f2d]" /><h3 className="mt-4 font-serif text-2xl text-charcoal">{title}</h3><p className="mt-2 text-sm leading-6 text-charcoal/65">{text}</p></div>
+        ))}
       </section>
     </div>
   )

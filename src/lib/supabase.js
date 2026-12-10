@@ -10,6 +10,7 @@ const demoAdminPassword = import.meta.env.VITE_DEMO_ADMIN_PASSWORD || ''
 
 export const isDemoAdminEnabled = Boolean(
   import.meta.env.DEV
+  && !isSupabaseConfigured
   && import.meta.env.VITE_ENABLE_DEMO_ADMIN === 'true'
   && demoAdminEmail
   && demoAdminPassword,

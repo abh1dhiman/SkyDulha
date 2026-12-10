@@ -49,7 +49,7 @@ export default function CheckoutPage() {
   if (!cartItems.length) {
     return (
       <div className="rounded-[30px] border border-dashed border-charcoal/15 bg-white p-10 text-center text-charcoal/70">
-        Your cart is empty. Add a watch before proceeding to checkout.
+        Your cart is empty. Add a wedding outfit or accessory before proceeding to checkout.
       </div>
     )
   }

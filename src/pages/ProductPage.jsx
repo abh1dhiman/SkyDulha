@@ -1,16 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Minus, Plus, ShieldCheck, Truck } from 'lucide-react'
-import { formatCurrency } from '../lib/formatters'
+import { ArrowLeft, ArrowRight, Minus, Plus, ShieldCheck, Truck } from 'lucide-react'
 import { useStore } from '../context/StoreContext'
 import { getProductPrice, getVariantLabel } from '../lib/whatsapp'
 import WhatsAppOrderButton from '../components/WhatsAppOrderButton'
+import ProductPrice from '../components/ProductPrice'
 
 export default function ProductPage() {
   const { slug } = useParams()
   const { catalog, submitEnquiry } = useStore()
   const product = catalog.find((item) => item.slug === slug)
   const [quantity, setQuantity] = useState(1)
+  const [activeImage, setActiveImage] = useState(0)
+  const touchStartX = useRef(null)
   const [selectedVariant, setSelectedVariant] = useState('')
   const [enquiry, setEnquiry] = useState({ name: '', email: '', phone: '', message: '' })
   const [enquirySent, setEnquirySent] = useState(false)
@@ -18,13 +20,26 @@ export default function ProductPage() {
 
   useEffect(() => {
     setSelectedVariant('')
+    setActiveImage(0)
   }, [product?.id])
 
   if (!product) {
-    return <div className="rounded-[30px] border border-dashed border-charcoal/15 bg-white p-10 text-center text-charcoal/70">This watch is no longer available.</div>
+    return <div className="rounded-[30px] border border-dashed border-charcoal/15 bg-white p-10 text-center text-charcoal/70">This wedding outfit is no longer available.</div>
   }
 
   const productPrice = getProductPrice(product, selectedVariant)
+  const images = product.images?.length ? product.images : []
+  const showImage = (index) => setActiveImage((index + images.length) % images.length)
+  const handleTouchEnd = (event) => {
+    if (touchStartX.current === null || images.length < 2) return
+    const distance = event.changedTouches[0].clientX - touchStartX.current
+    if (Math.abs(distance) > 40) showImage(activeImage + (distance < 0 ? 1 : -1))
+    touchStartX.current = null
+  }
+  const colors = product.colors || product.details?.colors || []
+  const sizes = product.sizes || product.details?.sizes || []
+  const fabric = product.fabric || product.details?.fabric || ''
+  const occasion = product.occasion || product.details?.occasion || ''
   const sendEnquiry = (event) => {
     event.preventDefault()
     submitEnquiry({ ...enquiry, productId: product.id, productTitle: product.title, subject: `Product enquiry: ${product.title}` })
@@ -35,12 +50,18 @@ export default function ProductPage() {
     <div className="space-y-8 sm:space-y-10">
       <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
         <div className="overflow-hidden rounded-[24px] border border-charcoal/10 bg-white p-3 shadow-luxe sm:rounded-[30px]">
-          <img src={product.images[0]} alt={product.title} className="h-[360px] w-full rounded-[18px] object-cover sm:h-[480px] lg:h-[560px]" />
-          <div className="mt-4 grid grid-cols-3 gap-3">
-            {product.images.map((image, index) => (
-              <img key={image} src={image} alt={`${product.title} detail ${index + 1}`} className="h-20 w-full rounded-[14px] object-cover sm:h-28" />
+          <div className="relative" onTouchStart={(event) => { touchStartX.current = event.touches[0].clientX }} onTouchEnd={handleTouchEnd}>
+            {images.length ? <img src={images[activeImage]} alt={`${product.title} image ${activeImage + 1} of ${images.length}`} className="h-[360px] w-full rounded-[18px] object-contain bg-mist sm:h-[480px] lg:h-[560px]" /> : <div className="flex h-[360px] items-center justify-center rounded-[18px] bg-mist text-sm text-charcoal/50 sm:h-[480px] lg:h-[560px]">No product images</div>}
+            {images.length > 1 ? <><button type="button" aria-label="Previous product image" onClick={() => showImage(activeImage - 1)} className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-3 shadow"><ArrowLeft className="h-5 w-5" /></button><button type="button" aria-label="Next product image" onClick={() => showImage(activeImage + 1)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-3 shadow"><ArrowRight className="h-5 w-5" /></button><span className="absolute bottom-3 right-3 rounded-full bg-white/90 px-3 py-1 text-xs">{activeImage + 1} / {images.length}</span></> : null}
+          </div>
+          {images.length > 1 ? <div className="mt-4 flex gap-3 overflow-x-auto pb-1" aria-label="Product images">
+            {images.map((image, index) => (
+              <button key={`${image}-${index}`} type="button" aria-label={`Show product image ${index + 1}`} aria-current={index === activeImage ? 'true' : undefined} onClick={() => showImage(index)} className={`shrink-0 overflow-hidden rounded-[14px] border-2 ${index === activeImage ? 'border-charcoal' : 'border-transparent'}`}>
+                <img src={image} alt="" className="h-20 w-20 object-cover sm:h-24 sm:w-24" />
+              </button>
             ))}
           </div>
+          : null}
         </div>
 
         <div className="space-y-5 sm:space-y-6">
@@ -51,7 +72,7 @@ export default function ProductPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-2xl font-medium text-charcoal sm:text-3xl">{formatCurrency(productPrice)}</p>
+            <ProductPrice product={product} price={productPrice} className="text-2xl sm:text-3xl" />
             {product.badge ? <span className="rounded-full bg-gold/10 px-3 py-1 text-[9px] uppercase tracking-[0.18em] text-charcoal/70 sm:text-[10px]">{product.badge}</span> : null}
           </div>
 
@@ -99,8 +120,8 @@ export default function ProductPage() {
             <div className="flex items-start gap-3">
               <Truck className="mt-1 h-5 w-5 text-charcoal/70" />
               <div>
-                <p className="font-medium text-charcoal">Free express shipping</p>
-                <p className="text-sm text-charcoal/60">Orders above INR 2,499</p>
+                <p className="font-medium text-charcoal">Order With Ease</p>
+                <p className="text-sm text-charcoal/60">Easy WhatsApp Ordering & Assistance</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
@@ -114,13 +135,14 @@ export default function ProductPage() {
 
           <div className="rounded-[24px] border border-charcoal/10 bg-[#f7f5f1] p-5">
             <h2 className="font-serif text-2xl text-charcoal">Specifications</h2>
+            <dl className="mt-4 grid grid-cols-2 gap-4 text-sm">
+              {[["Color", colors], ["Size", sizes], ["Fabric", fabric], ["Occasion", occasion]].filter(([, value]) => Array.isArray(value) ? value.length : Boolean(value)).map(([label, value]) => <div key={label}><dt className="text-xs uppercase tracking-[0.14em] text-charcoal/50">{label}</dt><dd className="mt-1 text-charcoal/80">{Array.isArray(value) ? value.join(', ') : value}</dd></div>)}
+            </dl>
             <ul className="mt-4 space-y-3 text-sm text-charcoal/70">
-              {product.features.map((feature) => (
-                <li key={feature} className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-gold" />
-                  {feature}
-                </li>
-              ))}
+              {(product.features || []).map((feature) => {
+                if (/^(occasion|fabric)\s*:/i.test(feature)) return null
+                return <li key={feature} className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-gold" />{feature}</li>
+              })}
             </ul>
           </div>
 

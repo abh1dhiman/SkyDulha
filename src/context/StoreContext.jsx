@@ -1,9 +1,9 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { catalog, storeSettings } from '../data/catalog'
 import { calculateCartSummary, getSafeOrderReference, hasInventoryForOrder, normalizeMoney } from '../lib/cart'
 import { formatCurrency } from '../lib/formatters'
 import { calculateCouponDiscount } from '../lib/coupons'
-import { normalizeWatchCategory } from '../data/categories'
+import { initialCategories, normalizeWatchCategory } from '../data/categories'
 import { demoAdminCredentials, isDemoAdminEnabled, isSupabaseConfigured, supabaseClient } from '../lib/supabase'
 
 const CART_KEY = 'watchlane-cart'
@@ -28,7 +28,7 @@ function readFromStorage(key, fallback) {
 
 export function StoreProvider({ children }) {
   const [cartItems, setCartItems] = useState(() => readFromStorage(CART_KEY, []))
-  const [adminSession, setAdminSession] = useState(() => (isSupabaseConfigured ? readFromStorage(ADMIN_KEY, null) : null))
+  const [adminSession, setAdminSession] = useState(() => (isSupabaseConfigured ? null : readFromStorage(ADMIN_KEY, null)))
   const [orders, setOrders] = useState(() => readFromStorage(ORDERS_KEY, []))
   const [customer, setCustomer] = useState(() => readFromStorage(CUSTOMER_KEY, null))
   const [addresses, setAddresses] = useState(() => readFromStorage(ADDRESSES_KEY, []))
@@ -36,7 +36,11 @@ export function StoreProvider({ children }) {
     { id: 'welcome10', code: 'WELCOME10', type: 'percentage', value: 10, minCart: 100000, active: true, uses: 0 },
   ]))
   const [enquiries, setEnquiries] = useState(() => readFromStorage(ENQUIRIES_KEY, []))
-  const [products, setProducts] = useState(() => readFromStorage(PRODUCTS_KEY, catalog).map((product) => ({ ...product, category: normalizeWatchCategory(product.category) })))
+  const [products, setProducts] = useState(() => (isSupabaseConfigured ? [] : readFromStorage(PRODUCTS_KEY, catalog)).map((product) => ({ ...product, category: normalizeWatchCategory(product.category) })))
+  const [categories, setCategories] = useState(isSupabaseConfigured ? [] : initialCategories)
+  const [catalogLoading, setCatalogLoading] = useState(Boolean(supabaseClient))
+  const [catalogError, setCatalogError] = useState('')
+  const [catalogRefreshKey, setCatalogRefreshKey] = useState(0)
 
   useEffect(() => {
     window.localStorage.setItem(CART_KEY, JSON.stringify(cartItems))
@@ -87,6 +91,82 @@ export function StoreProvider({ children }) {
   useEffect(() => window.localStorage.setItem(COUPONS_KEY, JSON.stringify(coupons)), [coupons])
   useEffect(() => window.localStorage.setItem(ENQUIRIES_KEY, JSON.stringify(enquiries)), [enquiries])
   useEffect(() => window.localStorage.setItem(PRODUCTS_KEY, JSON.stringify(products)), [products])
+
+  useEffect(() => {
+    if (!supabaseClient) return undefined
+    let cancelled = false
+    setCatalogLoading(true)
+
+    const loadCatalog = async () => {
+      try {
+        const [categoryResult, productResult] = await Promise.all([
+          supabaseClient.from('categories').select('*').order('sort_order').order('title'),
+          (adminSession?.role === 'admin'
+            ? supabaseClient.from('products').select('*')
+            : supabaseClient.from('products').select('*').eq('published', true).eq('archived', false)).order('created_at', { ascending: false }),
+        ])
+        if (cancelled) return
+        const requestError = categoryResult.error || productResult.error
+        if (requestError) throw requestError
+        const categoryRows = categoryResult.data
+        const productRows = productResult.data
+
+        if (categoryRows) {
+          setCategories(categoryRows.map((row) => ({
+            id: row.id,
+            slug: row.slug,
+            title: row.title,
+            description: row.description || '',
+            imageUrl: row.image_url || '',
+            published: row.published,
+            sortOrder: row.sort_order ?? 0,
+            createdAt: row.created_at,
+            updatedAt: row.updated_at,
+          })).sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title)))
+        }
+
+        if (productRows) {
+          setProducts(productRows.map((row) => ({
+            id: row.id,
+            slug: row.slug,
+            sku: row.sku,
+            title: row.title,
+            category: row.category,
+            subcategory: row.subcategory || '',
+            priceCents: row.sale_price_inr || row.price_inr,
+            originalPriceCents: row.sale_price_inr ? row.price_inr : null,
+            salePriceCents: row.sale_price_inr || null,
+            stock: row.stock_quantity,
+            published: row.published,
+            archived: row.archived || false,
+            featured: row.featured || false,
+            isNew: row.is_new || false,
+            bestSeller: row.best_seller || false,
+            badge: row.details?.badge || '',
+            description: row.description || '',
+            images: Array.isArray(row.images) ? row.images : [],
+            colors: Array.isArray(row.colors) ? row.colors : [],
+            sizes: Array.isArray(row.sizes) ? row.sizes : [],
+            fabric: row.fabric || '',
+            occasion: row.occasion || '',
+            features: Array.isArray(row.details?.features) ? row.details.features : [],
+            details: row.details || {},
+            createdAt: row.created_at,
+          })))
+        }
+        setCatalogError('')
+      } catch (error) {
+        if (!cancelled) setCatalogError(error.message || 'Could not load products and categories from Supabase.')
+      } finally {
+        if (!cancelled) setCatalogLoading(false)
+      }
+    }
+
+    loadCatalog()
+    return () => { cancelled = true }
+  }, [adminSession?.role, catalogRefreshKey])
+
+  const refreshCatalog = useCallback(() => setCatalogRefreshKey((current) => current + 1), [])
 
   const addToCart = (product, quantity = 1) => {
     setCartItems((current) => {
@@ -140,19 +220,103 @@ export function StoreProvider({ children }) {
     return enquiry
   }
 
-  const saveProduct = (product) => {
+  const saveProduct = async (product) => {
     const normalizedProduct = {
       ...product,
       priceCents: normalizeMoney(product.priceCents),
       stock: Math.max(0, Math.floor(Number(product.stock) || 0)),
       images: product.images.filter(Boolean),
     }
+    if (supabaseClient) {
+      const categoryRow = categories.find((category) => String(category.title || '').trim().toLocaleLowerCase() === String(normalizedProduct.category || '').trim().toLocaleLowerCase())
+      if (!categoryRow) throw new Error(`The selected category “${normalizedProduct.category || '—'}” is not available in the catalog. Refresh categories and select one from the list.`)
+      normalizedProduct.category = categoryRow.title
+      const payload = {
+        slug: normalizedProduct.slug,
+        sku: normalizedProduct.sku,
+        title: normalizedProduct.title,
+        category: normalizedProduct.category,
+        category_id: categoryRow.dbId || categoryRow.id,
+        subcategory: normalizedProduct.subcategory || '',
+        description: normalizedProduct.description,
+        price_inr: normalizedProduct.originalPriceCents || normalizedProduct.priceCents,
+        sale_price_inr: normalizedProduct.salePriceCents || null,
+        stock_quantity: normalizedProduct.stock,
+        published: normalizedProduct.published,
+        archived: Boolean(normalizedProduct.archived),
+        visible: normalizedProduct.published,
+        featured: Boolean(normalizedProduct.featured),
+        is_new: Boolean(normalizedProduct.isNew),
+        best_seller: Boolean(normalizedProduct.bestSeller),
+        colors: normalizedProduct.colors || [],
+        sizes: normalizedProduct.sizes || [],
+        fabric: normalizedProduct.fabric || '',
+        occasion: normalizedProduct.occasion || '',
+        images: normalizedProduct.images,
+        details: {
+          badge: normalizedProduct.badge || '',
+          features: normalizedProduct.features || [],
+        },
+      }
+      const { data, error } = normalizedProduct.dbId
+        ? await supabaseClient.from('products').update(payload).eq('id', normalizedProduct.dbId).select().single()
+        : await supabaseClient.from('products').insert(payload).select().single()
+      if (error) throw error
+      if (data) {
+        normalizedProduct.id = data.id
+        normalizedProduct.dbId = data.id
+      }
+    }
     setProducts((current) => {
       const exists = current.some((item) => item.id === normalizedProduct.id)
       return exists ? current.map((item) => item.id === normalizedProduct.id ? normalizedProduct : item) : [normalizedProduct, ...current]
     })
   }
-  const removeProduct = (id) => setProducts((current) => current.filter((product) => product.id !== id))
+  const removeProduct = async (id) => {
+    if (supabaseClient) {
+      const { error } = await supabaseClient.from('products').delete().eq('id', id)
+      if (error) throw error
+    }
+    setProducts((current) => current.filter((product) => product.id !== id))
+  }
+
+  const saveCategory = async (category) => {
+    const existingCategory = categories.find((item) => item.id === category.id || (category.dbId && (item.dbId || item.id) === category.dbId))
+    const localId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${categories.length}`
+    let savedCategory = { ...category, id: category.id || `category-${localId}` }
+    if (supabaseClient) {
+      const payload = {
+        slug: category.slug,
+        title: category.title,
+        description: category.description,
+        image_url: category.imageUrl,
+        published: category.published,
+        sort_order: category.sortOrder,
+      }
+      const query = category.dbId
+        ? supabaseClient.from('categories').update(payload).eq('id', category.dbId).select().single()
+        : supabaseClient.from('categories').insert(payload).select().single()
+      const { data, error } = await query
+      if (error) throw error
+      if (data) savedCategory = { ...category, id: data.id, dbId: data.id }
+    }
+    if (existingCategory && existingCategory.title !== savedCategory.title) {
+      setProducts((current) => current.map((product) => product.category === existingCategory.title ? { ...product, category: savedCategory.title } : product))
+    }
+    setCategories((current) => {
+      const exists = current.some((item) => item.id === savedCategory.id)
+      return (exists ? current.map((item) => item.id === savedCategory.id ? savedCategory : item) : [...current, savedCategory])
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title))
+    })
+  }
+
+  const removeCategory = async (id) => {
+    if (supabaseClient) {
+      const { error } = await supabaseClient.from('categories').delete().eq('id', id)
+      if (error) throw error
+    }
+    setCategories((current) => current.filter((category) => category.id !== id))
+  }
 
   const summary = useMemo(
     () => calculateCartSummary(cartItems, storeSettings.shippingFeeInr, storeSettings.shippingThresholdInr),
@@ -266,6 +430,12 @@ export function StoreProvider({ children }) {
       products,
       saveProduct,
       removeProduct,
+      categories,
+      catalogLoading,
+      catalogError,
+      refreshCatalog,
+      saveCategory,
+      removeCategory,
       submitEnquiry,
       adminSession,
       loginAdmin,
@@ -273,7 +443,7 @@ export function StoreProvider({ children }) {
       storeSettings,
       catalog: products,
     }),
-    [adminSession, cartItems, orders, summary, customer, addresses, coupons, enquiries, products],
+    [adminSession, cartItems, orders, summary, customer, addresses, coupons, enquiries, products, categories, catalogLoading, catalogError, refreshCatalog],
   )
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

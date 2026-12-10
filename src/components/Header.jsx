@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react'
+import { Menu, Search, ShoppingBag, X } from 'lucide-react'
 import { useStore } from '../context/StoreContext'
 
 const navItems = [
   { to: '/', label: 'Home' },
   { to: '/shop', label: 'Shop' },
-  { to: '/shop?category=Classic', label: 'Classic' },
-  { to: '/shop?category=Luxury', label: 'Luxury' },
-  { to: '/shop?category=Sports%20%26%20Rugged', label: 'Sports' },
+  { to: '/shop?sort=newest', label: 'New Arrivals' },
+  { to: '/shop?category=Groom%20Accessories', label: 'Accessories' },
+  { to: '/contact', label: 'Contact' },
 ]
 
 export default function Header() {
@@ -45,12 +45,16 @@ export default function Header() {
     <header className="sticky top-0 z-40 border-b border-black/5 bg-[#f5f2eb]/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 lg:px-8">
         <Link to="/" className="flex min-w-0 items-center gap-2 text-left sm:gap-3" onClick={closeMenu}>
-          <div className="flex h-9 w-9 items-center justify-center rounded-full border border-charcoal/10 bg-white text-base font-semibold text-charcoal shadow-sm sm:h-10 sm:w-10 sm:text-lg">
-            L
-          </div>
+          <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[#7a1f2d]/25 bg-white shadow-sm sm:h-11 sm:w-11">
+  <img
+    src="/images/skylogo.jfif"
+    alt="Sky Dulha Collection"
+    className="h-full w-full rounded-full object-cover"
+  />
+</div>
           <div className="min-w-0">
-            <p className="font-serif text-base tracking-[0.16em] text-charcoal sm:text-lg">REZA</p>
-            <p className="text-[8px] uppercase tracking-[0.24em] text-charcoal/60 sm:text-[9px]">Watches</p>
+            <p className="font-serif text-sm tracking-[0.12em] text-charcoal sm:text-lg">SKY</p>
+            <p className="text-[7px] uppercase tracking-[0.18em] text-charcoal/60 sm:text-[9px]">Dulha Collection</p>
           </div>
         </Link>
 
@@ -73,10 +77,10 @@ export default function Header() {
         <form onSubmit={onSearch} className="hidden flex-1 items-center rounded-full border border-charcoal/10 bg-white px-4 py-2 shadow-sm md:flex">
           <Search className="h-4 w-4 text-charcoal/50" />
           <input
-            aria-label="Search watches"
+            aria-label="Search wedding collection"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search timepieces"
+            placeholder="Search wedding fashion"
             className="w-full border-0 bg-transparent px-3 text-sm text-charcoal placeholder:text-charcoal/50 focus:outline-none"
           />
         </form>
@@ -88,10 +92,6 @@ export default function Header() {
             <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-charcoal px-1 text-[10px] font-medium text-white">
               {cartItems.reduce((count, item) => count + item.quantity, 0)}
             </span>
-          </Link>
-          <Link to="/account" className="hidden items-center gap-2 rounded-full border border-charcoal/10 bg-charcoal px-3 py-2 text-sm text-white shadow-sm sm:inline-flex" onClick={closeMenu}>
-            <UserRound className="h-4 w-4" />
-            <span>Account</span>
           </Link>
           <button
             type="button"
@@ -111,10 +111,10 @@ export default function Header() {
             <form onSubmit={onSearch} className="mb-3 flex items-center rounded-full border border-charcoal/10 bg-white px-4 py-2 shadow-sm">
               <Search className="h-4 w-4 text-charcoal/50" />
               <input
-                aria-label="Search watches"
+                aria-label="Search wedding collection"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search timepieces"
+                placeholder="Search wedding fashion"
                 className="w-full border-0 bg-transparent px-3 text-sm text-charcoal placeholder:text-charcoal/50 focus:outline-none"
               />
             </form>
@@ -134,10 +134,6 @@ export default function Header() {
                 </NavLink>
               ))}
             </nav>
-            <Link to="/account" className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-charcoal px-4 py-3 text-sm text-white" onClick={closeMenu}>
-              <UserRound className="h-4 w-4" />
-              Account
-            </Link>
           </div>
         </div>
       ) : null}

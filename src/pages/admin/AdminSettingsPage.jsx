@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 
 const SETTINGS_KEY = 'watchlane-settings'
 const defaultSettings = {
-  announcement: 'Free express shipping on orders above INR 2,499. Complimentary 30-day returns on all timepieces.',
-  shippingThresholdInr: 2499,
-  shippingFeeInr: 149,
-  contactEmail: 'hello@rezawatches.com',
+  announcement: 'Exclusive wedding edits, royal sherwanis and groom essentials.',
+  shippingThresholdInr: 4999,
+  shippingFeeInr: 199,
+  contactEmail: 'hello@skydulha.com',
   contactPhone: '+91 98765 43210',
 }
 

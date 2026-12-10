@@ -1,8 +1,8 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { formatCurrency } from '../lib/formatters'
 import { getProductPrice } from '../lib/whatsapp'
 import WhatsAppOrderButton from './WhatsAppOrderButton'
+import ProductPrice from './ProductPrice'
 
 export default function ProductCard({ product, compact = false }) {
   return (
@@ -26,7 +26,7 @@ export default function ProductCard({ product, compact = false }) {
             <p className={`uppercase tracking-[0.2em] text-charcoal/55 ${compact ? 'text-[8px] sm:text-[10px]' : 'text-[9px] sm:text-[10px]'}`}>{product.category}</p>
             <h3 className={`mt-1 font-serif text-charcoal sm:mt-2 ${compact ? 'text-sm leading-tight sm:text-xl lg:text-2xl' : 'text-2xl'}`}>{product.title}</h3>
           </div>
-          <p className={`shrink-0 font-medium text-charcoal ${compact ? 'text-xs sm:text-base lg:text-lg' : 'text-base sm:text-lg'}`}>{formatCurrency(getProductPrice(product))}</p>
+          <ProductPrice product={product} price={getProductPrice(product)} className={`shrink-0 font-medium text-charcoal ${compact ? 'text-xs sm:text-base lg:text-lg' : 'text-base sm:text-lg'}`} />
         </div>
         <p className={`text-charcoal/70 ${compact ? 'line-clamp-2 text-[11px] leading-4 sm:line-clamp-none sm:text-sm sm:leading-6' : 'text-sm leading-6'}`}>{product.description}</p>
         <div className={`flex flex-col ${compact ? 'gap-2 sm:gap-3' : 'gap-3'}`}>

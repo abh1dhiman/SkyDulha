@@ -23,7 +23,7 @@ describe('WhatsApp product orders', () => {
     const url = createWhatsAppUrl('+91 98765 43210', message)
 
     expect(message).toContain('Product Name: Aurora & Co. "Classic"')
-    expect(message).toContain('Brand: Reza Watches')
+    expect(message).toContain('Brand: SKY Dulha Collection')
     expect(message).toContain('Product ID: SKU-1')
     expect(message).toContain('Selected Variant: Steel bracelet')
     expect(message).toContain('Product Price: ₹4,200')

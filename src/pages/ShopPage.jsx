@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import ProductCard from '../components/ProductCard'
 import { useStore } from '../context/StoreContext'
-import { watchCategories } from '../data/categories'
 
 const sortOptions = [
   { value: 'featured', label: 'Featured' },
@@ -12,19 +11,22 @@ const sortOptions = [
 ]
 
 export default function ShopPage() {
-  const { catalog } = useStore()
+  const { catalog, categories: storeCategories } = useStore()
+  const { slug } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'all')
   const [sortBy, setSortBy] = useState('featured')
 
-  const categories = ['all', ...watchCategories]
+  const routeCategory = storeCategories.find((category) => category.slug === slug)?.title
+  const currentCategory = searchParams.has('category') ? searchParams.get('category') : routeCategory || (slug ? '__unknown_category__' : selectedCategory)
+  const categories = ['all', ...storeCategories.filter((category) => category.published).map((category) => category.title)]
 
   const filteredProducts = useMemo(() => {
     const query = (searchParams.get('search') || '').toLowerCase().trim()
     let nextProducts = catalog.filter((product) => product.published)
 
-    if (selectedCategory !== 'all') {
-      nextProducts = nextProducts.filter((product) => product.category === selectedCategory)
+    if (currentCategory !== 'all') {
+      nextProducts = nextProducts.filter((product) => product.category === currentCategory)
     }
 
     if (query) {
@@ -42,24 +44,20 @@ export default function ShopPage() {
     }
 
     return nextProducts
-  }, [searchParams, selectedCategory, sortBy])
+  }, [searchParams, currentCategory, sortBy])
 
   const handleCategory = (nextCategory) => {
     setSelectedCategory(nextCategory)
     const params = new URLSearchParams(searchParams)
-    if (nextCategory === 'all') {
-      params.delete('category')
-    } else {
-      params.set('category', nextCategory)
-    }
+    params.set('category', nextCategory)
     setSearchParams(params)
   }
 
   return (
     <div className="space-y-8">
       <section className="rounded-[30px] border border-charcoal/10 bg-[#f9f7f3] p-6 sm:p-8">
-        <p className="text-[10px] uppercase tracking-[0.25em] text-charcoal/55">Premium timepieces</p>
-        <h1 className="mt-3 font-serif text-4xl text-charcoal sm:text-5xl">The collection</h1>
+        <p className="text-[10px] uppercase tracking-[0.25em] text-[#7a1f2d]">Premium wedding fashion</p>
+        <h1 className="mt-3 font-serif text-4xl text-charcoal sm:text-5xl">{routeCategory || 'The Dulha Collection'}</h1>
       </section>
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -70,7 +68,7 @@ export default function ShopPage() {
               type="button"
               onClick={() => handleCategory(category)}
               className={`rounded-full border px-4 py-2 text-xs uppercase tracking-[0.16em] transition ${
-                selectedCategory === category
+                currentCategory === category
                   ? 'border-charcoal bg-charcoal text-white'
                   : 'border-charcoal/10 bg-white text-charcoal/70 hover:border-charcoal/25'
               }`}
